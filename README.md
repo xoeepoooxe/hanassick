@@ -6,8 +6,12 @@
 
 ```bash
 npm install
+cp .env.example .env.local   # 서버 주소. 비워 두면 서버 없이 체험판
 npm run dev        # http://localhost:3000
+npm run server     # API 서버 http://localhost:8000 (처음엔 server/README.md 참고)
 npm test           # 단위·화면 테스트 (Vitest)
+npm run server:test  # 서버 테스트 (pytest)
+npm run api:types  # 서버 API가 바뀌면: 서버 설명서 → src/lib/api/schema.d.ts 다시 만들기
 npm run typecheck
 npm run lint
 npm run build && npm start   # 서비스 워커(오프라인 긴급 안내)는 배포 모드에서만 켜진다
@@ -45,11 +49,11 @@ src/
   features/<기능>/
     components/         그 기능의 화면과 부품
     queries/            데이터 읽기·바꾸기 훅 (useCalendar, useMedicine, useSettings …)
-    api/                데이터 출처. 지금은 휴대폰 저장소, 나중에 서버 (eventsStorage, explainService …)
+    api/                데이터 출처. 휴대폰 저장소 또는 서버 (eventsStorage, explainService, classifyService …)
     lib/                순수 로직 (날짜 계산, 말 알아듣기, 위험 신호 규칙 …) + 단위 테스트
     hooks/              데이터가 아닌 동작 훅 (useSpeak, useListen, useMessage …)
     types/              타입과 zod 스키마
-  lib/                  기능과 상관없는 공통 도구 (storage/local·keys, haptic)
+  lib/                  기능과 상관없는 공통 도구 (storage/local·keys, haptic, api/client·schema)
   store/                전역 상태 (app-state: 설정·진행 단계·일정)
   test/                 테스트 도구
 ```
@@ -58,7 +62,7 @@ src/
 |---|---|
 | `home` | 홈, 도움 고르기 |
 | `talk` | 말하기 |
-| `intent` | 들은 말 → 용건 (키워드 순서) |
+| `intent` | 들은 말 → 용건 (키워드 순서, 못 찾으면 서버 AI) |
 | `guide` | 연금·건강보험·세금 전화 안내 |
 | `explain` | 이거 뭐야? (우편물·문자) |
 | `calendar` | 달력 |
@@ -77,16 +81,18 @@ src/
 - 테스트는 대상 파일 옆에 `*.test.ts(x)`로 둔다.
 - 다른 기능의 `types`, `lib`, `queries`, `components`는 가져다 써도 되지만, 다른 기능의 `api/`는 직접 부르지 않는다.
 
-## 현재 상태: 프론트엔드 완료, 서버 없음
+## 서버 연결
 
-- "이거 뭐야?"는 **체험용 서비스**([explainService.ts](src/features/explain/api/explainService.ts))로 동작한다. 화면에 "체험판" 표시가 나온다.
-  - 글: 규칙 검사([safety.ts](src/features/explain/lib/safety.ts))로 `danger`/`check` 판정
-  - 사진: 예시 고지서 결과
-- 백엔드 단계에서 할 일
-  - `src/app/api/explain/route.ts`, `src/lib/ai/provider.ts` 추가, `explainService.ts`의 `explainService`를 서버 호출로 교체하고 `IS_MOCK = false`
-  - 키워드로 못 찾은 말 AI 분류: `src/app/api/intent/route.ts` ([TalkFlow.tsx](src/features/talk/components/TalkFlow.tsx)의 `handle`)
-  - 고지서 날짜를 달력에 적기(동의 시 제목·날짜·시간·금액만 저장, [calendar/types](src/features/calendar/types/index.ts)의 `amount`)
-  - AI 제공자 보관 정책 확인 후 동의 문구 확정 (`ExplainFlow.tsx`의 `CONSENT_*`)
+서버는 [server/](server/README.md) (Python + FastAPI). 프론트는 `NEXT_PUBLIC_API_URL`이 있을 때만 서버를 부른다.
+
+| 프론트 | 서버 | 서버가 없을 때 |
+|---|---|---|
+| [explainService.ts](src/features/explain/api/explainService.ts) | `POST /explain` 글·사진 읽기 | 체험용 결과 + "체험판" 표시 |
+| [classifyService.ts](src/features/intent/api/classifyService.ts) | `POST /intent` 못 알아들은 말 분류 | 바로 "못 알아들었어요" |
+
+- 요청·응답 타입은 [schema.d.ts](src/lib/api/schema.d.ts) (서버 설명서에서 자동 생성, 직접 고치지 않는다).
+- 서버 응답도 zod로 다시 검사하고, 글은 프론트에서도 위험 신호 규칙을 한 번 더 건다.
+- 남은 일: AI 회사 보관 정책 확인 후 동의 문구 확정 (`ExplainFlow.tsx`의 `CONSENT_*`), 서버 배포
 
 ## 출시 전 확인할 것
 
