@@ -1,0 +1,40 @@
+[project]
+name = "server"
+version = "0.1.0"
+description = "하나씩 API 서버 (우편물·문자 읽기, 말 분류)"
+readme = "README.md"
+authors = [
+    { name = "xexxuoxe", email = "xexxuoxe@genieworks.net" }
+]
+requires-python = ">=3.14"
+dependencies = [
+    "anthropic>=2.25.0",
+    "fastapi[standard]>=0.168.4",
+    "pydantic-settings>=2.16.4",
+]
+
+[project.scripts]
+server = "server:main"
+
+[build-system]
+requires = ["uv_build>=0.14.0,<0.15.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.8",
+]
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["E501"]  # 긴 정규식·한국어 문장은 줄을 나누지 않는다
+
+[tool.ruff.format]
+skip-magic-trailing-comma = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
