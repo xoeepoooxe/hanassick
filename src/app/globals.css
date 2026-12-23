@@ -1,26 +1,280 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/*
+ * 글자 크기는 rem(설정의 글자 크기·브라우저 200% 확대를 따라감),
+ * 여백·아이콘·모서리는 px(확대해도 글자 자리를 빼앗지 않게).
+ * 본문 22px 이상, 질문 30px 이상, 버튼 높이 64px 이상 (PLAN.md 2. 화면)
+ */
+@theme {
+  --font-sans: var(--font-pretendard), "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+
+  --color-ink: #191f28;
+  --color-ink-soft: #4e5968;
+  --color-ink-faint: #6b7684;
+  --color-paper: #ffffff;
+  --color-soft: #f2f4f6;
+  --color-soft-press: #e5e8eb;
+  --color-line: #e5e8eb;
+
+  /* 메인: 따뜻한 주황. 나이가 들면 파랑·보라 구분이 어려워지고 따뜻한 색이 더 잘 보인다. */
+  --color-brand: #c94c08;       /* 흰 글자 대비 4.6:1 */
+  --color-brand-light: #f07a2c; /* 그라데이션 밝은 쪽 */
+  --color-brand-dark: #a83e05;
+  --color-brand-ink: #b8460a;   /* 흰 바탕 위 주황 글자(대비 4.5 이상) */
+  --color-brand-soft: #fff1e7;
+
+  --color-sky: #1c64d6;
+  --color-sky-soft: #e8f0fe;
+
+  --color-call: #0f7b55;
+  --color-call-dark: #0a5c3f;
+  --color-call-soft: #e3f5ed;
+
+  --color-danger: #b4232a;
+  --color-danger-soft: #fdecec;
+  --color-warn: #82550a;
+  --color-warn-soft: #fdf1dc;
+  --color-rose: #b4234a;
+  --color-rose-soft: #fce8ee;
+  --color-violet: #6a3fc8;
+  --color-violet-soft: #f1ebfd;
+  --color-focus: #1c64d6; /* 주황 버튼 위에서도 보이게 파랑 */
+
+  --text-body-sm: 1.25rem;   /* 20px: 보조 설명 */
+  --text-body: 1.375rem;     /* 22px: 본문 */
+  --text-button: 1.625rem;   /* 26px: 버튼 */
+  --text-title: 1.5rem;      /* 24px: 앱 이름, 묶음 제목 */
+  --text-script: 1.75rem;    /* 28px: 전화로 할 말 */
+  --text-question: 1.875rem; /* 30px: 질문 */
+  --text-hero: 2.125rem;     /* 34px: 홈 인사 */
+  --text-number: 2rem;       /* 32px: 전화번호 */
+
+  /*
+   * 모션: 짧고 차분하게. 어르신이 기다리거나 눈으로 따라가야 하는 움직임은 쓰지 않는다.
+   * - 나타날 때: 아래에서 살짝(10px) 떠오르며 선명해진다.
+   * - 누를 때: 바로 줄어들고, 뗄 때 살짝 튕기며 돌아온다.
+   * - 해냈을 때: 체크가 톡 커지고 선이 그려진다.
+   * 움직임 줄이기(prefers-reduced-motion)를 켠 휴대폰에서는 모두 끈다(맨 아래).
+   */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.45, 0.64, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+/* 회색 면 카드 (그림자·테두리 없이 면으로 구분) */
+@utility card {
+  background: var(--color-soft);
+  border-radius: 20px;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+/* 옅은 바탕 상자 */
+@utility tint {
+  background: var(--color-soft);
+  border-radius: 20px;
+}
+
+@utility notice-info {
+  background: var(--color-brand-soft);
+  border-radius: 20px;
+}
+
+@utility notice-danger {
+  background: var(--color-danger-soft);
+  border-radius: 20px;
+  color: var(--color-danger);
+}
+
+@utility notice-warn {
+  background: var(--color-warn-soft);
+  border-radius: 20px;
+  color: var(--color-warn);
+}
+
+/* 입력칸 */
+@utility field {
+  display: block;
+  width: 100%;
+  background: #fff;
+  border: 2px solid #d1d6db;
+  border-radius: 16px;
+  font-size: var(--text-body);
+  transition: border-color 120ms, box-shadow 120ms;
+  &:focus {
+    outline: none;
+    border-color: var(--color-brand);
+    box-shadow: 0 0 0 4px rgb(201 76 8 / 0.18);
   }
 }
 
+/* 키보드 초점: 색이 아닌 두꺼운 테두리로 */
+@utility focus-ring {
+  &:focus-visible {
+    outline: 4px solid var(--color-focus);
+    outline-offset: 3px;
+  }
+}
+
+/* 아이콘이 들어가는 동그란 칩 */
+@utility chip {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+}
+
+/* ---------- 모션 ---------- */
+
+/* 누르는 느낌: 누르면 바로 0.96배, 떼면 스프링으로 돌아온다. 배경색도 함께 바뀐다. */
+@utility pressable {
+  transition:
+    transform 380ms var(--ease-spring),
+    background-color 200ms var(--ease-out),
+    border-color 200ms var(--ease-out),
+    box-shadow 200ms var(--ease-out);
+  -webkit-tap-highlight-color: transparent;
+  &:active {
+    transform: scale(0.965);
+    transition-duration: 90ms, 90ms, 90ms, 90ms;
+  }
+}
+
+/* 큰 면(말하기 카드 등)은 덜 줄어든다. */
+@utility pressable-soft {
+  transition: transform 420ms var(--ease-spring), box-shadow 240ms var(--ease-out);
+  -webkit-tap-highlight-color: transparent;
+  &:active {
+    transform: scale(0.98);
+    transition-duration: 110ms;
+  }
+}
+
+/* 나타나기: 한 덩어리 */
+@utility rise {
+  animation: rise 460ms var(--ease-out) both;
+}
+
+/* 나타나기: 자식들이 차례로 (40ms씩, 8번째부터는 같이) */
+@utility stagger {
+  & > * {
+    animation: rise 480ms var(--ease-out) both;
+  }
+  & > :nth-child(2) { animation-delay: 40ms; }
+  & > :nth-child(3) { animation-delay: 80ms; }
+  & > :nth-child(4) { animation-delay: 120ms; }
+  & > :nth-child(5) { animation-delay: 160ms; }
+  & > :nth-child(6) { animation-delay: 200ms; }
+  & > :nth-child(7) { animation-delay: 240ms; }
+  & > :nth-child(n + 8) { animation-delay: 270ms; }
+}
+
+/* 화면이 바뀔 때 전체가 부드럽게 (아래 stagger와 겹치지 않게 투명도만) */
+@utility page-in {
+  animation: fade-in 260ms var(--ease-out) both;
+}
+
+/* 해냈을 때 톡: 동그라미가 커지며 들어오고 */
+@utility pop {
+  animation: pop 520ms var(--ease-spring) var(--pop-delay, 0ms) both;
+}
+
+/* 체크 선이 그려진다 (path에 pathLength=1) */
+@utility draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: draw 460ms var(--ease-out) var(--draw-delay, 180ms) forwards;
+}
+
+/* 옆으로 들어오기 (달력 달 넘기기) */
+@utility slide-from-right {
+  animation: slide-x 380ms var(--ease-out) both;
+  --slide-from: 28px;
+}
+@utility slide-from-left {
+  animation: slide-x 380ms var(--ease-out) both;
+  --slide-from: -28px;
+}
+
+/* 말하기 카드의 장식 동그라미: 아주 천천히 떠다닌다 */
+@utility float-slow {
+  animation: float 9s var(--ease-in-out) infinite alternate;
+}
+@utility float-slower {
+  animation: float 12s var(--ease-in-out) -4s infinite alternate-reverse;
+}
+
+/* 말하기 카드에 빛이 왼쪽에서 오른쪽으로 스친다. 5초마다 한 번 (스치는 시간 1.4초 + 쉬는 시간 3.6초) */
+@utility sheen {
+  background: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / 0.28) 50%, transparent 65%);
+  transform: translateX(-120%);
+  animation: sheen 5s var(--ease-in-out) 500ms infinite both;
+}
+
+/* 듣는 중: 마이크 둘레로 물결이 퍼진다 */
+@utility ripple {
+  animation: ripple 1.8s var(--ease-out) infinite;
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes pop {
+  0% { opacity: 0; transform: scale(0.5); }
+  60% { opacity: 1; }
+  100% { opacity: 1; transform: scale(1); }
+}
+@keyframes draw {
+  to { stroke-dashoffset: 0; }
+}
+@keyframes slide-x {
+  from { opacity: 0; transform: translateX(var(--slide-from)); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes float {
+  from { transform: translate(0, 0) scale(1); }
+  to { transform: translate(-14px, 10px) scale(1.06); }
+}
+@keyframes sheen {
+  0% { transform: translateX(-120%); }
+  28% { transform: translateX(120%); } /* 1.4초 */
+  100% { transform: translateX(120%); }
+}
+@keyframes ripple {
+  from { opacity: 0.55; transform: scale(1); }
+  to { opacity: 0; transform: scale(1.9); }
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
+  line-height: 1.6;
+  letter-spacing: -0.015em;
+  /* 한국어 단어가 중간에서 끊기지 않게 */
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2 {
+  letter-spacing: -0.025em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition: none !important;
+    animation: none !important;
+  }
 }
