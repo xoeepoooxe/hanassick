@@ -1,0 +1,396 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "하나씩 API",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/explain": {
+      "post": {
+        "tags": [
+          "explain"
+        ],
+        "summary": "Explain",
+        "operationId": "explain_explain_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/TextInput"
+                  },
+                  {
+                    "$ref": "#/components/schemas/PhotoInput"
+                  }
+                ],
+                "title": "Body",
+                "discriminator": {
+                  "propertyName": "kind",
+                  "mapping": {
+                    "text": "#/components/schemas/TextInput",
+                    "photo": "#/components/schemas/PhotoInput"
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/LetterResult"
+                    },
+                    {
+                      "$ref": "#/components/schemas/MessageResult"
+                    },
+                    {
+                      "$ref": "#/components/schemas/UnreadableResult"
+                    }
+                  ],
+                  "title": "Response Explain Explain Post",
+                  "discriminator": {
+                    "propertyName": "kind",
+                    "mapping": {
+                      "letter": "#/components/schemas/LetterResult",
+                      "message": "#/components/schemas/MessageResult",
+                      "unreadable": "#/components/schemas/UnreadableResult"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/intent": {
+      "post": {
+        "tags": [
+          "intent"
+        ],
+        "summary": "Classify",
+        "operationId": "classify_intent_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IntentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntentResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "summary": "Health",
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "type": "object",
+                  "title": "Response Health Health Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "IntentRequest": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "IntentRequest"
+      },
+      "IntentResponse": {
+        "properties": {
+          "intent": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "medical",
+                  "emergency",
+                  "scamCall",
+                  "repeat",
+                  "medicine",
+                  "checkin",
+                  "magnifier",
+                  "schedule",
+                  "explain",
+                  "pension",
+                  "health",
+                  "tax",
+                  "child",
+                  "proxyCall"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Intent"
+          }
+        },
+        "type": "object",
+        "required": [
+          "intent"
+        ],
+        "title": "IntentResponse"
+      },
+      "LetterResult": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "letter",
+            "title": "Kind",
+            "default": "letter"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "dueDate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duedate"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "nextAction": {
+            "type": "string",
+            "title": "Nextaction"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "amount",
+          "dueDate",
+          "summary",
+          "nextAction"
+        ],
+        "title": "LetterResult"
+      },
+      "MessageResult": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "message",
+            "title": "Kind",
+            "default": "message"
+          },
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "danger",
+              "check"
+            ],
+            "title": "Verdict"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "nextAction": {
+            "type": "string",
+            "title": "Nextaction"
+          }
+        },
+        "type": "object",
+        "required": [
+          "verdict",
+          "reason",
+          "nextAction"
+        ],
+        "title": "MessageResult"
+      },
+      "PhotoInput": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "photo",
+            "title": "Kind"
+          },
+          "jpegDataUrl": {
+            "type": "string",
+            "maxLength": 4000000,
+            "minLength": 30,
+            "pattern": "^data:image/jpeg;base64,[A-Za-z0-9+/=]+$",
+            "title": "Jpegdataurl"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "jpegDataUrl"
+        ],
+        "title": "PhotoInput"
+      },
+      "TextInput": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "text",
+            "title": "Kind"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "text"
+        ],
+        "title": "TextInput"
+      },
+      "UnreadableResult": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "unreadable",
+            "title": "Kind",
+            "default": "unreadable"
+          }
+        },
+        "type": "object",
+        "title": "UnreadableResult"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    }
+  }
+}
