@@ -5,6 +5,7 @@ import { renderApp } from '@/test/utils';
 import { mockExplainService } from '@/features/explain/api/explainService';
 import { ExplainFlow } from '@/features/explain/components/ExplainFlow';
 import type { ExplainResult, ExplainService } from '@/features/explain/types';
+import { STORAGE_KEYS } from '@/lib/storage/keys';
 
 const fixed = (result: ExplainResult): ExplainService => ({ explain: vi.fn().mockResolvedValue(result) });
 const failing: ExplainService = { explain: vi.fn().mockRejectedValue(new Error('bad schema')) };
@@ -56,6 +57,27 @@ describe('이거 뭐야?', () => {
     expect(screen.getByText('38,250원')).toBeInTheDocument();
     expect(screen.getByText('잘 안 보여요')).toBeInTheDocument();
     expect(screen.getByText('금액과 날짜는 종이에서 한 번 더 보세요.')).toBeInTheDocument();
+  });
+
+  it('고지서 날짜를 읽었으면 다 봤어요 다음에 달력에 적을지 묻는다', async () => {
+    const letter = { kind: 'letter', title: '건강보험료 고지서', amount: '38,250원', dueDate: '2099년 1월 10일까지', summary: 's', nextAction: 'n' } as const;
+    renderApp(<ExplainFlow service={fixed(letter)} />);
+    await sendText('고지서');
+    await userEvent.click(await screen.findByRole('button', { name: '다 봤어요' }));
+    expect(screen.getByText('1월 10일 토요일까지 내는 날이에요.')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('달력에 적어둘까요?');
+    await userEvent.click(screen.getByRole('button', { name: '네' }));
+    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('달력에 적었어요.');
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEYS.events) ?? '[]');
+    // 달력에는 제목, 날짜, 금액만
+    expect(saved).toMatchObject([{ title: '건강보험료 고지서', date: '2099-01-10', time: null, amount: '38,250원' }]);
+  });
+
+  it('지난 날짜나 못 읽은 날짜면 묻지 않고 처음으로', async () => {
+    const letter = { kind: 'letter', title: '고지서', amount: null, dueDate: '2001년 1월 1일', summary: 's', nextAction: 'n' } as const;
+    renderApp(<ExplainFlow service={fixed(letter)} />);
+    await sendText('고지서');
+    expect(await screen.findByRole('link', { name: '다 봤어요' })).toHaveAttribute('href', '/');
   });
 
   it('그만할게요를 누르면 처음으로 돌아간다', async () => {

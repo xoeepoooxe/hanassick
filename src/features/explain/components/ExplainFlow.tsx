@@ -3,12 +3,18 @@
 import { useEffect, useRef, useState } from 'react';
 import { StepScreen } from '@/components/screen/StepScreen';
 import { BigButton } from '@/components/ui/BigButton';
+import { SuccessMark } from '@/components/ui/SuccessMark';
 import { CameraIcon, InfoIcon, TextIcon } from '@/components/ui/icons';
+import { formatDate } from '@/features/calendar/lib/dates';
+import { todayKey } from '@/features/calendar/lib/now';
+import { useCalendar } from '@/features/calendar/queries/useCalendar';
+import { newEventId } from '@/features/calendar/types';
 import { useMessage } from '@/features/dialect/hooks/useMessage';
 import { LetterCard, VerdictBanner, letterSpeech } from '@/features/explain/components/ResultCard';
+import { parseDueDate } from '@/features/explain/lib/dueDate';
 import { resizeToJpeg } from '@/features/explain/lib/image';
 import { useExplain } from '@/features/explain/queries/useExplain';
-import type { ExplainResult, ExplainInput, ExplainService } from '@/features/explain/types';
+import type { ExplainResult, ExplainInput, ExplainService, LetterResult } from '@/features/explain/types';
 import { ChildCallButton } from '@/features/family/components/ChildCallButton';
 
 type Phase =
@@ -17,7 +23,9 @@ type Phase =
   | { name: 'consent'; input: ExplainInput }
   | { name: 'loading'; input: ExplainInput }
   | { name: 'result'; input: ExplainInput; result: ExplainResult }
-  | { name: 'failed' };
+  | { name: 'failed' }
+  | { name: 'saveDue'; result: LetterResult; date: string }
+  | { name: 'saved'; result: LetterResult; date: string };
 
 const LABEL = '이거 뭐야?';
 const FAIL_TEXT = '지금은 읽기가 어려워요.';
@@ -45,6 +53,7 @@ function MockNotice({ show }: { show: boolean }) {
  */
 export function ExplainFlow({ service }: { service?: ExplainService }) {
   const { explain, isMock } = useExplain(service);
+  const calendar = useCalendar();
   const t = useMessage();
   const [phase, setPhase] = useState<Phase>({ name: 'choose' });
   const [text, setText] = useState('');
@@ -240,8 +249,72 @@ export function ExplainFlow({ service }: { service?: ExplainService }) {
         />
       );
 
-    case 'result':
-      return <ResultView phase={phase} restart={restart} unsure={unsure} onUnsure={() => setUnsure((n) => n + 1)} isMock={isMock} />;
+    case 'result': {
+      // 고지서 날짜를 읽었고 아직 안 지났으면, "다 봤어요" 다음에 달력에 적을지 한 번 묻는다.
+      const { result } = phase;
+      const due = result.kind === 'letter' && result.dueDate ? parseDueDate(result.dueDate, todayKey()) : null;
+      const onSeen = result.kind === 'letter' && due && due >= todayKey() ? () => go({ name: 'saveDue', result, date: due }) : undefined;
+      return <ResultView phase={phase} restart={restart} unsure={unsure} onUnsure={() => setUnsure((n) => n + 1)} isMock={isMock} onSeen={onSeen} />;
+    }
+
+    case 'saveDue':
+      return (
+        <StepScreen
+          label={LABEL}
+          lead={`${formatDate(phase.date)}까지 내는 날이에요.`}
+          question={t('calendarAsk')}
+          answers={[
+            <BigButton
+              key="yes"
+              onClick={() => {
+                // 달력에는 제목, 날짜, 금액만 적는다 (PLAN.md 2. 안전)
+                calendar.add({
+                  id: newEventId(),
+                  title: phase.result.title.slice(0, 60),
+                  date: phase.date,
+                  time: null,
+                  repeat: 'none',
+                  exceptions: [],
+                  amount: phase.result.amount?.slice(0, 40) ?? null,
+                });
+                go({ name: 'saved', result: phase.result, date: phase.date });
+              }}
+            >
+              네
+            </BigButton>,
+            <BigButton key="no" variant="secondary" href="/">
+              아니에요
+            </BigButton>,
+          ]}
+        >
+          <div className="card p-[18px]">
+            <p className="text-body font-bold">{phase.result.title}</p>
+            {phase.result.amount ? <p className="text-body">{phase.result.amount}</p> : null}
+          </div>
+        </StepScreen>
+      );
+
+    case 'saved':
+      return (
+        <StepScreen
+          label={LABEL}
+          icon={<SuccessMark />}
+          question="달력에 적었어요."
+          speechExtra={`${formatDate(phase.date)}, ${phase.result.title}.`}
+          answers={[
+            <BigButton key="home" href="/">
+              처음으로
+            </BigButton>,
+            <BigButton key="cal" variant="secondary" href="/calendar">
+              달력 보기
+            </BigButton>,
+          ]}
+        >
+          <p className="text-body">
+            {formatDate(phase.date)} · {phase.result.title}
+          </p>
+        </StepScreen>
+      );
   }
 }
 
@@ -251,12 +324,15 @@ function ResultView({
   unsure,
   onUnsure,
   isMock,
+  onSeen,
 }: {
   phase: Extract<Phase, { name: 'result' }>;
   restart: () => void;
   unsure: number;
   onUnsure: () => void;
   isMock: boolean;
+  /** 있으면 "다 봤어요"가 달력에 적을지 묻는 화면으로 간다. 없으면 처음으로. */
+  onSeen?: () => void;
 }) {
   const { result, input } = phase;
 
@@ -317,9 +393,15 @@ function ResultView({
       question={result.title}
       speechExtra={`${letterSpeech(result)} 금액과 날짜는 종이에서 한 번 더 보세요.`}
       answers={[
-        <BigButton key="home" href="/">
-          다 봤어요
-        </BigButton>,
+        onSeen ? (
+          <BigButton key="home" onClick={onSeen}>
+            다 봤어요
+          </BigButton>
+        ) : (
+          <BigButton key="home" href="/">
+            다 봤어요
+          </BigButton>
+        ),
         <ChildCallButton key="c" variant="secondary" />,
       ]}
     >
