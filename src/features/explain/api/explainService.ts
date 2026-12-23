@@ -1,14 +1,14 @@
 import { applySafetyRules } from '@/features/explain/lib/safety';
 import { explainResultSchema, type ExplainResult, type ExplainService } from '@/features/explain/types';
+import { API_URL, apiPost } from '@/lib/api/client';
 
 /**
  * 우편물·문자 읽기 서비스.
  *
- * 지금은 서버가 없어서 브라우저 안의 체험용(mock) 서비스를 쓴다.
- * 백엔드 단계에서 `/api/explain`(Route Handler)을 부르는 서비스로 바꾸고 IS_MOCK을 false로 한다.
- * 화면 코드는 바꾸지 않아도 된다.
+ * NEXT_PUBLIC_API_URL이 있으면 하나씩 서버(server/)에 묻고, 없으면 브라우저 안의 체험용(mock) 서비스를 쓴다.
+ * 화면 코드는 어느 쪽인지 모른다.
  */
-export const IS_MOCK = true;
+export const IS_MOCK = !API_URL;
 
 function wait(ms: number, signal?: AbortSignal) {
   return new Promise<void>((resolve, reject) => {
@@ -46,4 +46,19 @@ export const mockExplainService: ExplainService = {
   },
 };
 
-export const explainService: ExplainService = mockExplainService;
+/**
+ * 서버에 묻는다. 서버가 AI 답에 위험 신호 규칙을 이미 덧씌워 보낸다.
+ * 글은 여기서도 한 번 더 규칙 검사를 한다(두 번 검사해도 위험도는 올라가기만 하니 손해가 없다).
+ * 응답은 zod로 다시 검사한다: 모양이 틀리면 예외 → 화면은 "지금은 읽기가 어려워요".
+ */
+export function createHttpExplainService(baseUrl: string = API_URL): ExplainService {
+  return {
+    async explain(input, signal) {
+      const data = await apiPost('/explain', input, { signal, baseUrl });
+      const result = explainResultSchema.parse(data);
+      return input.kind === 'text' ? applySafetyRules(result, input.text) : result;
+    },
+  };
+}
+
+export const explainService: ExplainService = IS_MOCK ? mockExplainService : createHttpExplainService();
