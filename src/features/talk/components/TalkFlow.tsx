@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { StepScreen } from '@/components/screen/StepScreen';
 import { BigButton } from '@/components/ui/BigButton';
@@ -15,11 +15,13 @@ import type { Child } from '@/features/family/types';
 import { useGuideProgress } from '@/features/guide/queries/useGuideProgress';
 import { HelpMenu } from '@/features/home/components/HelpMenu';
 import { matchKeyword } from '@/features/intent/lib/matchKeyword';
+import { useClassifyIntent } from '@/features/intent/queries/useClassifyIntent';
+import type { Intent } from '@/features/intent/types';
 import { useListen } from '@/features/voice/hooks/useListen';
 import { getLastSpoken, type LastSpoken } from '@/features/voice/lib/lastSpoken';
 import { useVoiceNotice } from '@/features/voice/queries/useVoiceNotice';
 
-type Phase = 'voice' | 'typing' | 'medical' | 'proxyCall' | 'proxyHelp' | 'repeat' | 'confirmExplain' | 'confirmChild' | 'unknown';
+type Phase = 'voice' | 'typing' | 'thinking' | 'medical' | 'proxyCall' | 'proxyHelp' | 'repeat' | 'confirmExplain' | 'confirmChild' | 'unknown';
 
 const textareaClass =
   'field min-h-[7rem] p-[14px]';
@@ -38,11 +40,32 @@ export function TalkFlow() {
   const [callees, setCallees] = useState<Child[]>([]);
   const [last, setLast] = useState<LastSpoken | null>(null);
 
+  const classifier = useClassifyIntent();
+  // 말할 때마다 1씩 늘린다. AI 답이 늦게 와도 그사이 다시 말했으면 버린다.
+  const turnRef = useRef(0);
+
   const handle = (text: string) => {
     setHeard(text);
+    const turn = ++turnRef.current;
     const intent = matchKeyword(text);
-    // AI 용건 분류는 백엔드 단계에서 추가한다(키워드로 못 찾을 때만).
-    if (!intent) return setPhase('unknown');
+    if (intent) return route(intent, text);
+    if (!classifier.available) return setPhase('unknown');
+
+    // 키워드로 못 찾을 때만 AI에 한 번 더 묻는다. 모르거나 실패하면 "못 알아들었어요".
+    setPhase('thinking');
+    void classifier.classify(text).then((found) => {
+      if (turnRef.current !== turn) return;
+      if (found) route(found, text);
+      else setPhase('unknown');
+    });
+  };
+
+  const sayAgain = () => {
+    turnRef.current += 1;
+    setPhase('voice');
+  };
+
+  const route = (intent: Intent, text: string) => {
     switch (intent.kind) {
       case 'medical':
         // 몸이 위급하면 확인 없이 119 버튼부터. 앱이 대신 걸지는 않는다.
@@ -303,6 +326,21 @@ export function TalkFlow() {
           ]}
         >
           {last ? <p className="card p-[18px] text-script font-bold leading-snug">{last.text}</p> : null}
+        </StepScreen>
+      );
+
+    case 'thinking':
+      return (
+        <StepScreen
+          label="말하기"
+          question="무슨 말씀인지 알아보고 있어요."
+          answers={[
+            <BigButton key="again" variant="secondary" icon={<MicIcon className="size-[28px] shrink-0" />} onClick={sayAgain}>
+              다시 말할게요
+            </BigButton>,
+          ]}
+        >
+          <Heard text={heard} />
         </StepScreen>
       );
 
